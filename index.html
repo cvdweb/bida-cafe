@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bida & Cafe Club - Quản lý</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#3f6bdc">
+<link rel="icon" href="assets/icons/favicon.ico">
+<link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Bida Cafe">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+<div id="app">
+
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="brand"><span class="dot">🎱</span><span id="brandName">BIDA CLUB</span></div>
+
+    <div class="nav-item active" data-view="tables"><span class="ic">🟢</span><span class="label-text">Bàn chơi</span></div>
+    <div class="nav-item" data-view="products"><span class="ic">📦</span><span class="label-text">Kho & Sản phẩm</span></div>
+    <div class="nav-item" data-view="customers"><span class="ic">👤</span><span class="label-text">Khách hàng</span></div>
+    <div class="nav-item" data-view="debts"><span class="ic">💳</span><span class="label-text">Công nợ</span></div>
+    <div class="nav-item" data-view="reports"><span class="ic">📊</span><span class="label-text">Báo cáo</span></div>
+    <div class="nav-item" data-view="settings"><span class="ic">⚙️</span><span class="label-text">Cài đặt</span></div>
+
+    <div class="nav-item" id="navLogout"><span class="ic">🚪</span><span class="label-text">Đăng xuất</span></div>
+    <div class="sidebar-foot label-text">Bida &amp; Cafe Manager<br>v1.0</div>
+  </div>
+
+  <!-- MAIN -->
+  <div class="main">
+    <div class="topbar">
+      <h1 id="viewTitle">Bàn chơi</h1>
+      <div class="row" style="gap:14px;align-items:center;">
+        <div class="clock" id="clock">--:--:--</div>
+        <span class="badge busy" id="licenseBanner" style="display:none;cursor:pointer;" title="Nhấn để xem chi tiết"></span>
+        <button class="btn sm ghost" id="installBtn" style="display:none;">📲 Cài đặt ứng dụng</button>
+        <button class="theme-toggle" id="themeToggle" title="Đổi giao diện sáng / tối">🌙</button>
+      </div>
+    </div>
+
+    <div class="content">
+
+      <!-- VIEW: TABLES -->
+      <div class="view active" id="view-tables">
+        <div class="row between" style="margin-bottom:18px;">
+          <div class="row" style="gap:10px;">
+            <span class="badge free">🟢 Trống</span>
+            <span class="badge busy">🔴 Đang chơi</span>
+          </div>
+          <button class="btn ghost sm" id="btnManageTables">+ Quản lý bàn</button>
+        </div>
+        <div class="grid-tables" id="tablesGrid"></div>
+      </div>
+
+      <!-- VIEW: PRODUCTS -->
+      <div class="view" id="view-products">
+        <div class="row between" style="margin-bottom:18px;">
+          <input type="text" id="productSearch" placeholder="🔍 Tìm sản phẩm..." style="width:280px;">
+          <button class="btn" id="btnAddProduct">+ Thêm sản phẩm</button>
+        </div>
+        <div class="panel">
+          <div class="table-scroll">
+            <table class="data" id="productsTable">
+              <thead><tr>
+                <th>Tên</th><th>Loại</th><th>Giá bán</th><th>Tồn kho</th><th>Đơn vị</th><th>Trạng thái</th><th></th>
+              </tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- VIEW: CUSTOMERS -->
+      <div class="view" id="view-customers">
+        <div class="row between" style="margin-bottom:18px;">
+          <input type="text" id="customerSearch" placeholder="🔍 Tìm khách hàng..." style="width:280px;">
+          <button class="btn" id="btnAddCustomer">+ Thêm khách hàng</button>
+        </div>
+        <div class="panel">
+          <div class="table-scroll">
+            <table class="data" id="customersTable">
+              <thead><tr>
+                <th>Tên</th><th>SĐT</th><th>Thẻ</th><th>Điểm</th><th>Công nợ</th><th>Đã chi tiêu</th><th></th>
+              </tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- VIEW: DEBTS -->
+      <div class="view" id="view-debts">
+        <div class="stat-grid" id="debtStats"></div>
+
+        <div class="row between" style="margin-bottom:14px;">
+          <h2 style="margin:0;">Danh sách khách đang nợ</h2>
+          <button class="btn amber" id="btnManualDebt">+ Ghi nợ thủ công</button>
+        </div>
+
+        <div class="panel">
+          <div class="table-scroll">
+            <table class="data" id="debtsTable">
+              <thead><tr><th>Khách hàng</th><th>SĐT</th><th>Nợ hiện tại</th><th>Phát sinh gần nhất</th><th></th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- VIEW: REPORTS -->
+      <div class="view" id="view-reports">
+        <div class="row" style="margin-bottom:18px; gap:14px; align-items:flex-end;">
+          <div class="field" style="margin-bottom:0;"><label>Từ ngày</label><input type="date" id="reportFrom" style="height:48px;"></div>
+          <div class="field" style="margin-bottom:0;"><label>Đến ngày</label><input type="date" id="reportTo" style="height:48px;"></div>
+          <button class="btn" id="btnRunReport" style="height:48px;">Xem báo cáo</button>
+        </div>
+
+        <div class="stat-grid" id="reportStats"></div>
+
+        <div class="panel">
+          <h2>Doanh thu theo ngày</h2>
+          <div id="reportChart"></div>
+        </div>
+
+        <div class="panel">
+          <h2>Sản phẩm bán chạy</h2>
+          <div class="table-scroll">
+            <table class="data" id="topProductsTable">
+              <thead><tr><th>Sản phẩm</th><th>Số lượng</th><th>Doanh thu</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h2>Danh sách hoá đơn</h2>
+          <div class="table-scroll">
+            <table class="data" id="invoicesTable">
+              <thead><tr><th>Mã HĐ</th><th>Bàn</th><th>Khách</th><th>Giờ chơi</th><th>Đồ uống</th><th>Tổng</th><th>Thanh toán</th><th>Thời gian</th><th></th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- VIEW: SETTINGS -->
+      <div class="view" id="view-settings">
+        <div class="panel panel-narrow">
+          <div class="panel-head">
+            <span class="panel-ic">🏪</span>
+            <div>
+              <h2>Thông tin cửa hàng</h2>
+              <p class="panel-sub">Hiển thị trên hoá đơn in cho khách</p>
+            </div>
+          </div>
+          <div class="row">
+            <div class="field grow"><label>Tên cửa hàng</label><input id="setShopName"></div>
+          </div>
+          <div class="row">
+            <div class="field grow"><label>Địa chỉ</label><input id="setAddress"></div>
+            <div class="field grow"><label>Điện thoại</label><input id="setPhone"></div>
+          </div>
+
+          <div class="panel-divider"></div>
+
+          <div class="panel-head">
+            <span class="panel-ic">⚙️</span>
+            <div>
+              <h2>Quy tắc tính tiền &amp; tích điểm</h2>
+              <p class="panel-sub">Áp dụng cho mọi hoá đơn mới</p>
+            </div>
+          </div>
+          <div class="row">
+            <div class="field grow"><label>Điểm thưởng: 1 điểm mỗi (đ)</label><input type="number" id="setPointRate" step="500"></div>
+            <div class="field grow"><label>Làm tròn tiền giờ chơi tới (đ)</label><input type="number" id="setRoundTo" step="500"></div>
+          </div>
+
+          <div class="panel-actions">
+            <button class="btn" id="btnSaveSettings">💾 Lưu cài đặt</button>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <span class="panel-ic">🎱</span>
+            <div>
+              <h2>Danh sách bàn</h2>
+              <p class="panel-sub">Thêm, sửa hoặc xoá bàn chơi / bàn cafe</p>
+            </div>
+            <button class="btn sm" id="btnAddTable" style="margin-left:auto;">+ Thêm bàn</button>
+          </div>
+          <div class="table-scroll">
+            <table class="data" id="tablesManageTable">
+              <thead><tr><th>Tên bàn</th><th>Loại</th><th>Giá/giờ</th><th>Trạng thái</th><th class="col-actions"></th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel panel-narrow">
+          <div class="panel-head">
+            <span class="panel-ic">🔐</span>
+            <div>
+              <h2>Tài khoản &amp; Bản quyền</h2>
+              <p class="panel-sub">Đổi mật khẩu đăng nhập và xem/kích hoạt bản quyền</p>
+            </div>
+          </div>
+
+          <div class="row">
+            <div class="field grow"><label>Mật khẩu hiện tại</label><input type="password" id="pwOld" autocomplete="current-password"></div>
+            <div class="field grow"><label>Mật khẩu mới (≥ 6 ký tự)</label><input type="password" id="pwNew" autocomplete="new-password"></div>
+          </div>
+          <div class="panel-actions" style="justify-content:flex-start;">
+            <button class="btn" id="btnChangePassword">🔑 Đổi mật khẩu</button>
+          </div>
+
+          <div class="panel-divider"></div>
+
+          <div id="licenseInfoBox" style="font-size:14px;color:var(--text-dim);">Đang tải thông tin bản quyền...</div>
+          <div class="panel-actions" style="justify-content:flex-start;">
+            <button class="btn ghost" id="btnOpenActivate">🔑 Nhập mã kích hoạt mới</button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast-wrap" id="toastWrap"></div>
+
+<!-- MODAL: TABLE DETAIL -->
+<div class="overlay" id="modalTable">
+  <div class="modal wide" id="modalTableBox">
+    <div class="modal-head">
+      <h2 id="mtTitle">Bàn 1</h2>
+      <button class="close-x" data-close="modalTable">✕</button>
+    </div>
+    <div id="mtBodyFree">
+      <div class="field cust-field">
+        <label>Khách hàng (tuỳ chọn)</label>
+        <div class="cust-picker">
+          <input type="text" id="mtCustomerInput" placeholder="Nhập tên hoặc SĐT khách hàng..." autocomplete="off">
+          <input type="hidden" id="mtCustomerId">
+          <button type="button" class="btn sm ghost cust-add-btn" id="btnQuickAddFree">+ Thêm</button>
+          <div class="cust-suggest" id="mtCustomerList"></div>
+        </div>
+      </div>
+      <button class="btn green" id="btnStartTable" style="width:100%;font-size:18px;padding:16px;">▶ Bắt đầu chơi</button>
+    </div>
+    <div id="mtBodyBusy" style="display:none;">
+      <div class="row between">
+        <div>
+          <div class="tc-timer" id="mtTimer" style="font-size:34px;">00:00:00</div>
+          <div class="tc-cost" id="mtTimeCost" style="font-size:16px;">Tiền giờ: 0đ</div>
+        </div>
+        <div class="cust-picker-host" style="text-align:right;min-width:260px;">
+          <label style="margin-bottom:4px;">Khách hàng</label>
+          <div class="cust-picker" id="mtCustomerPickerBusyWrap">
+            <input type="text" id="mtCustomerInputBusy" placeholder="Nhập tên khách hàng..." autocomplete="off">
+            <input type="hidden" id="mtCustomerIdBusy">
+            <button type="button" class="btn sm ghost cust-add-btn" id="btnQuickAddBusy">+ Thêm</button>
+            <div class="cust-suggest" id="mtCustomerListBusy"></div>
+          </div>
+        </div>
+      </div>
+
+      <h2 style="margin:18px 0 8px;">🧋 Thêm nước / đồ ăn</h2>
+      <div class="product-pick-grid" id="mtProductGrid"></div>
+
+      <h2 style="margin:18px 0 8px;">🧾 Đơn hàng hiện tại</h2>
+      <div class="order-list" id="mtOrderList"></div>
+
+      <div class="totals">
+        <div class="trow"><span>Tiền giờ chơi</span><span id="sumTime">0đ</span></div>
+        <div class="trow"><span>Tiền nước / đồ ăn</span><span id="sumItems">0đ</span></div>
+        <div class="trow"><label style="display:inline;">Giảm giá (đ)</label><input type="number" id="mtDiscount" value="0" step="500" style="width:120px;text-align:right;"></div>
+        <div class="trow grand"><span>TỔNG CỘNG</span><span id="sumTotal">0đ</span></div>
+      </div>
+
+      <div class="row" style="margin-top:16px;">
+        <label style="margin:0 10px 0 0;">Thanh toán:</label>
+        <select id="mtPaymentMethod" style="flex:1;">
+          <option value="cash">💵 Tiền mặt</option>
+          <option value="debt">📒 Ghi nợ (trả sau)</option>
+        </select>
+      </div>
+
+      <div class="bet-box">
+        <label style="margin:0 0 6px;">🎯 Giao kèo (tuỳ chọn, chỉ để nhắc nhau)</label>
+        <div class="row" style="gap:8px;">
+          <input type="text" id="mtBetNote" placeholder="VD: Thua bao vé số" style="flex:1;">
+          <button type="button" class="btn sm ghost" id="btnSaveBet">Lưu</button>
+        </div>
+        <div class="row" style="gap:6px;margin-top:8px;">
+          <button type="button" class="chip" data-bet="Vé số">🎫 Vé số</button>
+          <button type="button" class="chip" data-bet="Cơm">🍚 Cơm</button>
+          <button type="button" class="chip" data-bet="Nước">🥤 Nước</button>
+          <button type="button" class="chip chip-clear" id="btnClearBet">✕ Xoá giao kèo</button>
+        </div>
+      </div>
+
+      <button class="btn ghost" id="btnOpenTransfer" style="width:100%;margin-top:18px;">🔁 Chuyển bàn (chốt tiền giờ, giữ tiền nước)</button>
+
+      <div class="row" style="margin-top:10px; gap:10px;">
+        <button class="btn ghost" id="btnCancelSession">✕ Huỷ phiên</button>
+        <button class="btn green" id="btnCheckout" style="flex:1;font-size:18px;padding:16px;">✅ Thanh toán & In hoá đơn</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: TRANSFER TABLE -->
+<div class="overlay" id="modalTransferTable">
+  <div class="modal" style="max-width:380px;">
+    <div class="modal-head"><h2>🔁 Chuyển bàn</h2><button class="close-x" data-close="modalTransferTable">✕</button></div>
+    <p style="color:var(--text-dim);margin-top:0;">Chốt tiền giờ bàn hiện tại &amp; in hoá đơn, chuyển khách + tiền nước sang bàn mới. Đồng hồ giờ của bàn mới tính lại từ 0.</p>
+    <div class="field">
+      <label>Chọn bàn trống để chuyển tới</label>
+      <select id="transferTargetTable"></select>
+    </div>
+    <button class="btn green" id="btnConfirmTransfer" style="width:100%;">✅ Xác nhận chuyển bàn</button>
+  </div>
+</div>
+
+<!-- MODAL: MANAGE TABLES -->
+<div class="overlay" id="modalManageTables">
+  <div class="modal">
+    <div class="modal-head"><h2>Quản lý danh sách bàn</h2><button class="close-x" data-close="modalManageTables">✕</button></div>
+    <p style="color:var(--text-dim);">Vào mục <b>Cài đặt → Danh sách bàn</b> để thêm/sửa/xoá bàn.</p>
+    <button class="btn" data-close="modalManageTables" onclick="switchView('settings')">Đi tới Cài đặt</button>
+  </div>
+</div>
+
+<!-- MODAL: ADD/EDIT TABLE -->
+<div class="overlay" id="modalTableForm">
+  <div class="modal">
+    <div class="modal-head"><h2 id="tfTitle">Thêm bàn</h2><button class="close-x" data-close="modalTableForm">✕</button></div>
+    <input type="hidden" id="tfId">
+    <div class="field"><label>Tên bàn</label><input id="tfName"></div>
+    <div class="field">
+      <label>Loại bàn</label>
+      <select id="tfType"><option value="bida">Bida</option><option value="cafe">Cafe</option></select>
+    </div>
+    <div class="field"><label>Giá / giờ (đ) — để 0 nếu bàn cafe không tính giờ</label><input type="number" id="tfRate" step="500"></div>
+    <button class="btn" id="btnSaveTable" style="width:100%;">💾 Lưu bàn</button>
+  </div>
+</div>
+
+<!-- MODAL: ADD/EDIT PRODUCT -->
+<div class="overlay" id="modalProduct">
+  <div class="modal">
+    <div class="modal-head"><h2 id="prTitle">Thêm sản phẩm</h2><button class="close-x" data-close="modalProduct">✕</button></div>
+    <input type="hidden" id="prId">
+    <div class="row">
+      <div class="field grow"><label>Tên sản phẩm</label><input id="prName"></div>
+      <div class="field grow"><label>Loại</label><input id="prCategory" placeholder="VD: Nước ngọt"></div>
+    </div>
+    <div class="row">
+      <div class="field grow"><label>Giá bán (đ)</label><input type="number" id="prPrice" step="500"></div>
+      <div class="field grow"><label>Giá vốn (đ)</label><input type="number" id="prCost" step="500"></div>
+    </div>
+    <div class="row">
+      <div class="field grow"><label>Tồn kho</label><input type="number" id="prStock"></div>
+      <div class="field grow"><label>Đơn vị</label><input id="prUnit" placeholder="VD: lon, ly, chai"></div>
+      <div class="field grow"><label>Cảnh báo tồn kho thấp (≤)</label><input type="number" id="prLowStock"></div>
+    </div>
+    <button class="btn" id="btnSaveProduct" style="width:100%;">💾 Lưu sản phẩm</button>
+  </div>
+</div>
+
+<!-- MODAL: ADD/EDIT CUSTOMER -->
+<div class="overlay" id="modalCustomer">
+  <div class="modal">
+    <div class="modal-head"><h2 id="cuTitle">Thêm khách hàng</h2><button class="close-x" data-close="modalCustomer">✕</button></div>
+    <input type="hidden" id="cuId">
+    <div class="field"><label>Họ tên</label><input id="cuName"></div>
+    <div class="row">
+      <div class="field grow"><label>Số điện thoại</label><input id="cuPhone"></div>
+      <div class="field grow"><label>Mã thẻ hội viên</label><input id="cuCard"></div>
+    </div>
+    <button class="btn" id="btnSaveCustomer" style="width:100%;">💾 Lưu khách hàng</button>
+  </div>
+</div>
+
+<!-- MODAL: PAY DEBT -->
+<div class="overlay" id="modalPayDebt">
+  <div class="modal">
+    <div class="modal-head"><h2>Thu nợ khách hàng</h2><button class="close-x" data-close="modalPayDebt">✕</button></div>
+    <input type="hidden" id="pdId">
+    <p>Khách: <b id="pdName"></b> — Nợ hiện tại: <b id="pdCurrentDebt" style="color:var(--red);"></b></p>
+    <div class="field"><label>Số tiền thu</label><input type="number" id="pdAmount" step="500"></div>
+    <div class="field"><label>Ghi chú (tuỳ chọn)</label><input id="pdNote" placeholder="VD: trả bằng tiền mặt"></div>
+    <button class="btn green" id="btnPayDebt" style="width:100%;">Xác nhận thu nợ</button>
+  </div>
+</div>
+
+<!-- MODAL: MANUAL DEBT CHARGE -->
+<div class="overlay" id="modalManualDebt">
+  <div class="modal">
+    <div class="modal-head"><h2>Ghi nợ thủ công</h2><button class="close-x" data-close="modalManualDebt">✕</button></div>
+    <div class="field cust-field">
+      <label>Khách hàng</label>
+      <div class="cust-picker">
+        <input type="text" id="mdCustomerInput" placeholder="Nhập tên khách hàng..." autocomplete="off">
+        <input type="hidden" id="mdCustomerId">
+        <button type="button" class="btn sm ghost cust-add-btn" id="btnQuickAddManualDebt">+ Thêm</button>
+        <div class="cust-suggest" id="mdCustomerList"></div>
+      </div>
+    </div>
+    <div class="field"><label>Số tiền ghi nợ (đ)</label><input type="number" id="mdAmount" step="500"></div>
+    <div class="field"><label>Lý do / Ghi chú</label><input id="mdNote" placeholder="VD: mua chịu đồ"></div>
+    <button class="btn amber" id="btnSaveManualDebt" style="width:100%;">💾 Ghi nợ</button>
+  </div>
+</div>
+
+<!-- MODAL: ACTIVATE LICENSE -->
+<div class="overlay" id="modalActivateLicense">
+  <div class="modal">
+    <div class="modal-head"><h2>Nhập mã kích hoạt</h2><button class="close-x" data-close="modalActivateLicense">✕</button></div>
+    <div class="field"><label>Mã bản quyền</label><textarea id="actLicenseKey" style="width:100%;min-height:110px;font-family:monospace;font-size:12px;" placeholder="Dán mã bản quyền được nhà cung cấp gửi..."></textarea></div>
+    <button class="btn green" id="btnApplyLicense" style="width:100%;">✅ Kích hoạt</button>
+  </div>
+</div>
+
+<!-- MODAL: DEBT HISTORY -->
+<div class="overlay" id="modalDebtHistory">
+  <div class="modal wide">
+    <div class="modal-head"><h2 id="dhTitle">Lịch sử công nợ</h2><button class="close-x" data-close="modalDebtHistory">✕</button></div>
+    <div class="table-scroll">
+      <table class="data" id="debtHistoryTable">
+        <thead><tr><th>Thời gian</th><th>Loại</th><th>Số tiền</th><th>Dư nợ sau đó</th><th>Ghi chú / Hoá đơn</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script src="assets/js/app.js"></script>
+</body>
+</html>

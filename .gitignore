@@ -1,0 +1,11 @@
+# Dữ liệu thật của quán (bàn, khách hàng, hoá đơn, tài khoản, bản quyền) — không đưa lên git
+/data/*.json
+/data/.last_backup
+
+# File sao lưu tự động (.zip)
+/backups/*.zip
+/backups/.last_backup
+
+# Rác hệ điều hành / editor
+Thumbs.db
+.DS_Store

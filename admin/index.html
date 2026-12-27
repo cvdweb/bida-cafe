@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quản trị nhà cung cấp - Bida & Cafe Club</title>
+<link rel="icon" href="../assets/icons/favicon.ico">
+<link rel="stylesheet" href="../assets/css/style.css">
+<script>document.documentElement.setAttribute('data-theme', localStorage.getItem('bidacafe_theme') || 'light');</script>
+<style>
+  body { display: flex; align-items: flex-start; justify-content: center; min-height: 100vh; padding: 40px 16px; }
+  .adm-wrap { width: 100%; max-width: 480px; }
+  .adm-logo { text-align: center; font-size: 32px; margin-bottom: 6px; }
+  .adm-title { text-align: center; font-size: 20px; font-weight: 800; margin-bottom: 20px; }
+  .login-err { background: rgba(var(--red-rgb), .12); color: var(--red); border: 1px solid rgba(var(--red-rgb), .35);
+    border-radius: var(--radius-sm); padding: 10px 14px; font-size: 14px; margin-bottom: 16px; display: none; }
+  .stat-line { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
+  .stat-line:last-child { border-bottom: none; }
+  textarea#newKey { width: 100%; min-height: 100px; font-family: monospace; font-size: 12px; resize: vertical; }
+  .theme-toggle { position: fixed; top: 20px; right: 20px; }
+</style>
+</head>
+<body>
+<button class="theme-toggle" id="themeToggle" title="Đổi giao diện"></button>
+<div class="adm-wrap">
+  <div class="adm-logo">🛠️</div>
+  <div class="adm-title">Khu vực quản trị nhà cung cấp</div>
+  <div class="panel" id="card">Đang tải...</div>
+</div>
+
+<script>
+const THEME_KEY = 'bidacafe_theme';
+function applyTheme(theme) {
+  document.documentElement.setAttribute('data-theme', theme);
+  document.getElementById('themeToggle').textContent = theme === 'light' ? '🌙' : '☀️';
+  localStorage.setItem(THEME_KEY, theme);
+}
+document.getElementById('themeToggle').addEventListener('click', () => {
+  applyTheme(document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light');
+});
+applyTheme(localStorage.getItem(THEME_KEY) || 'light');
+
+async function post(action, body) {
+  const res = await fetch('../api.php?action=' + action, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {})
+  });
+  const data = await res.json();
+  if (!res.ok || data.ok === false) throw new Error(data.error || 'Có lỗi xảy ra');
+  return data;
+}
+async function getJson(action) {
+  const res = await fetch('../api.php?action=' + action);
+  return res.json();
+}
+function errBox() {
+  return '<div class="login-err"></div>';
+}
+function showErr(msg) {
+  const box = document.querySelector('.login-err');
+  if (box) { box.textContent = msg; box.style.display = 'block'; }
+}
+
+function renderSetup() {
+  document.getElementById('card').innerHTML = `
+    <h2 style="margin-top:0;">Thiết lập mật khẩu quản trị</h2>
+    <p class="panel-sub" style="margin-bottom:16px;">Lần đầu truy cập — tạo mật khẩu riêng cho khu vực này (khác mật khẩu khách hàng).</p>
+    ${errBox()}
+    <div class="field"><label>Mật khẩu quản trị (≥ 8 ký tự)</label><input id="spPass" type="password"></div>
+    <div class="field"><label>Nhập lại</label><input id="spPass2" type="password"></div>
+    <button class="btn green" id="spBtn" style="width:100%;">Tạo mật khẩu</button>
+  `;
+  document.getElementById('spBtn').addEventListener('click', async () => {
+    const p1 = document.getElementById('spPass').value, p2 = document.getElementById('spPass2').value;
+    if (p1 !== p2) return showErr('Mật khẩu nhập lại không khớp');
+    try { await post('admin_setup', { password: p1 }); boot(); } catch (e) { showErr(e.message); }
+  });
+}
+
+function renderLogin() {
+  document.getElementById('card').innerHTML = `
+    <h2 style="margin-top:0;">Đăng nhập quản trị</h2>
+    ${errBox()}
+    <div class="field"><label>Mật khẩu</label><input id="lgPass" type="password"></div>
+    <button class="btn green" id="lgBtn" style="width:100%;">Đăng nhập</button>
+  `;
+  const doLogin = async () => {
+    try { await post('admin_login', { password: document.getElementById('lgPass').value }); boot(); } catch (e) { showErr(e.message); }
+  };
+  document.getElementById('lgBtn').addEventListener('click', doLogin);
+  document.getElementById('lgPass').addEventListener('keydown', (e) => { if (e.key === 'Enter') doLogin(); });
+}
+
+function fmtDate(iso) { return iso ? new Date(iso).toLocaleDateString('vi-VN') : '—'; }
+
+async function renderDashboard() {
+  const info = await getJson('admin_license_info');
+  const s = info.status;
+  const stateLabel = { active: '🟢 Đang hoạt động', expired: '🔴 Đã hết hạn', invalid: '⚠️ Không hợp lệ', missing: '⚪ Chưa kích hoạt', revoked: '⛔ Đã bị thu hồi' }[s.state] || s.state;
+  document.getElementById('card').innerHTML = `
+    <h2 style="margin-top:0;">Bản quyền bản cài đặt này</h2>
+    <div class="stat-line"><span>Quán</span><b>${info.shop_name || '—'}</b></div>
+    <div class="stat-line"><span>Trạng thái</span><b>${stateLabel}</b></div>
+    <div class="stat-line"><span>Khách hàng được cấp phép</span><b>${s.customer || '—'}</b></div>
+    <div class="stat-line"><span>Ngày hết hạn</span><b>${s.expires_at ? fmtDate(s.expires_at) : 'Vĩnh viễn'}</b></div>
+    <div class="stat-line"><span>Số ngày còn lại</span><b>${s.days_left ?? '—'}</b></div>
+    <div class="stat-line"><span>Giới hạn số bàn</span><b>${s.max_tables ?? 'Không giới hạn'}</b></div>
+
+    <div class="panel-divider"></div>
+    <h2 style="font-size:16px;">Áp dụng mã bản quyền mới</h2>
+    ${errBox()}
+    <div class="field"><textarea id="newKey" placeholder="Dán mã bản quyền mới vào đây để gia hạn/thay đổi gói..."></textarea></div>
+    <button class="btn green" id="applyBtn" style="width:100%;">Áp dụng mã</button>
+
+    <div class="panel-divider"></div>
+    <h2 style="font-size:16px;">Sao lưu dữ liệu</h2>
+    <p class="panel-sub" style="margin-bottom:12px;">Tải toàn bộ dữ liệu (bàn, sản phẩm, khách hàng, hoá đơn, công nợ) dạng file .zip.</p>
+    <a class="btn" href="../api.php?action=admin_backup_download" style="width:100%;display:block;text-align:center;box-sizing:border-box;">⬇ Tải bản sao lưu (.zip)</a>
+
+    <button class="btn ghost sm" id="logoutBtn" style="width:100%;margin-top:18px;">Đăng xuất quản trị</button>
+  `;
+  document.getElementById('applyBtn').addEventListener('click', async () => {
+    try { await post('admin_license_apply', { key: document.getElementById('newKey').value.trim() }); renderDashboard(); }
+    catch (e) { showErr(e.message); }
+  });
+  document.getElementById('logoutBtn').addEventListener('click', async () => { await post('admin_logout'); boot(); });
+}
+
+async function boot() {
+  const state = await getJson('admin_state');
+  if (state.needs_setup) { renderSetup(); return; }
+  if (!state.logged_in) { renderLogin(); return; }
+  renderDashboard();
+}
+boot();
+</script>
+</body>
+</html>

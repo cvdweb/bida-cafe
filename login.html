@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Đăng nhập - Bida & Cafe Club</title>
+<link rel="icon" href="assets/icons/favicon.ico">
+<link rel="stylesheet" href="assets/css/style.css">
+<script>document.documentElement.setAttribute('data-theme', localStorage.getItem('bidacafe_theme') || 'light');</script>
+<style>
+  body { display: flex; align-items: center; justify-content: center; min-height: 100vh; }
+  .login-wrap { width: 100%; max-width: 380px; padding: 20px; }
+  .login-logo { text-align: center; font-size: 36px; margin-bottom: 6px; }
+  .login-title { text-align: center; font-size: 20px; font-weight: 800; margin-bottom: 4px; }
+  .login-sub { text-align: center; font-size: 14px; color: var(--text-dim); margin-bottom: 22px; }
+  .login-err { background: rgba(var(--red-rgb), .12); color: var(--red); border: 1px solid rgba(var(--red-rgb), .35);
+    border-radius: var(--radius-sm); padding: 10px 14px; font-size: 14px; margin-bottom: 16px; display: none; }
+  .login-hint { font-size: 13px; color: var(--text-dim); margin-top: 14px; text-align: center; }
+  textarea#actKey { width: 100%; min-height: 110px; font-family: monospace; font-size: 12px; resize: vertical; }
+  .theme-toggle { position: fixed; top: 20px; right: 20px; }
+</style>
+</head>
+<body>
+<button class="theme-toggle" id="themeToggle" title="Đổi giao diện"></button>
+<div class="login-wrap">
+  <div class="login-logo">🎱</div>
+  <div class="panel" id="card">Đang tải...</div>
+  <div class="login-hint" id="adminLink"><a href="admin/" style="color:var(--text-dim);">Khu vực quản trị nhà cung cấp →</a></div>
+</div>
+
+<script>
+const THEME_KEY = 'bidacafe_theme';
+function applyTheme(theme) {
+  document.documentElement.setAttribute('data-theme', theme);
+  document.getElementById('themeToggle').textContent = theme === 'light' ? '🌙' : '☀️';
+  localStorage.setItem(THEME_KEY, theme);
+}
+document.getElementById('themeToggle').addEventListener('click', () => {
+  applyTheme(document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light');
+});
+applyTheme(localStorage.getItem(THEME_KEY) || 'light');
+
+async function post(action, body) {
+  const res = await fetch('api.php?action=' + action, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {})
+  });
+  const data = await res.json();
+  if (!res.ok || data.ok === false) throw new Error(data.error || 'Có lỗi xảy ra');
+  return data;
+}
+async function getState() {
+  const res = await fetch('api.php?action=auth_state');
+  return res.json();
+}
+
+function errBox(msg) {
+  return `<div class="login-err" style="display:${msg ? 'block' : 'none'};">${msg || ''}</div>`;
+}
+
+function renderSetup() {
+  document.getElementById('card').innerHTML = `
+    <h2 style="margin-top:0;">Thiết lập tài khoản</h2>
+    <p class="panel-sub" style="margin-bottom:16px;">Lần đầu sử dụng — tạo tài khoản đăng nhập cho quán.</p>
+    ${errBox()}
+    <div class="field"><label>Tên đăng nhập</label><input id="suUser" autocomplete="username"></div>
+    <div class="field"><label>Mật khẩu (≥ 6 ký tự)</label><input id="suPass" type="password" autocomplete="new-password"></div>
+    <div class="field"><label>Nhập lại mật khẩu</label><input id="suPass2" type="password" autocomplete="new-password"></div>
+    <button class="btn green" id="suBtn" style="width:100%;">Tạo tài khoản</button>
+  `;
+  document.getElementById('suBtn').addEventListener('click', async () => {
+    const username = document.getElementById('suUser').value.trim();
+    const pass = document.getElementById('suPass').value;
+    const pass2 = document.getElementById('suPass2').value;
+    if (pass !== pass2) return showErr('Mật khẩu nhập lại không khớp');
+    try {
+      await post('auth_setup', { username, password: pass });
+      boot();
+    } catch (e) { showErr(e.message); }
+  });
+}
+
+function renderLogin() {
+  document.getElementById('card').innerHTML = `
+    <h2 style="margin-top:0;">Đăng nhập</h2>
+    ${errBox()}
+    <div class="field"><label>Tên đăng nhập</label><input id="liUser" autocomplete="username"></div>
+    <div class="field"><label>Mật khẩu</label><input id="liPass" type="password" autocomplete="current-password"></div>
+    <button class="btn green" id="liBtn" style="width:100%;">Đăng nhập</button>
+  `;
+  const doLogin = async () => {
+    try {
+      await post('auth_login', { username: document.getElementById('liUser').value.trim(), password: document.getElementById('liPass').value });
+      boot();
+    } catch (e) { showErr(e.message); }
+  };
+  document.getElementById('liBtn').addEventListener('click', doLogin);
+  document.getElementById('liPass').addEventListener('keydown', (e) => { if (e.key === 'Enter') doLogin(); });
+}
+
+function renderActivate(license) {
+  const msg = {
+    missing: 'Phần mềm chưa được kích hoạt. Vui lòng dán mã bản quyền được nhà cung cấp gửi.',
+    invalid: 'Mã bản quyền không hợp lệ. Vui lòng dán lại mã chính xác.',
+    expired: 'Bản quyền đã hết hạn. Vui lòng liên hệ nhà cung cấp để gia hạn và dán mã mới.',
+    revoked: 'Bản quyền đã bị thu hồi. Vui lòng liên hệ nhà cung cấp.',
+  }[license.state] || '';
+  document.getElementById('card').innerHTML = `
+    <h2 style="margin-top:0;">Kích hoạt bản quyền</h2>
+    <p class="panel-sub" style="margin-bottom:16px;">${msg}</p>
+    ${errBox()}
+    <div class="field"><label>Mã kích hoạt</label><textarea id="actKey" placeholder="Dán mã bản quyền vào đây..."></textarea></div>
+    <button class="btn green" id="actBtn" style="width:100%;">Kích hoạt</button>
+    <button class="btn ghost sm" id="logoutBtn" style="width:100%;margin-top:10px;">Đăng xuất</button>
+  `;
+  document.getElementById('actBtn').addEventListener('click', async () => {
+    try {
+      await post('license_activate', { key: document.getElementById('actKey').value.trim() });
+      boot();
+    } catch (e) { showErr(e.message); }
+  });
+  document.getElementById('logoutBtn').addEventListener('click', async () => { await post('auth_logout'); boot(); });
+}
+
+function showErr(msg) {
+  const box = document.querySelector('.login-err');
+  if (box) { box.textContent = msg; box.style.display = 'block'; }
+}
+
+async function boot() {
+  const state = await getState();
+  document.getElementById('adminLink').style.display = (state.needs_setup || !state.logged_in) ? 'block' : 'none';
+  if (state.needs_setup) { renderSetup(); return; }
+  if (!state.logged_in) { renderLogin(); return; }
+  if (!state.license || state.license.state !== 'active') { renderActivate(state.license); return; }
+  location.href = 'index.html';
+}
+boot();
+</script>
+</body>
+</html>
