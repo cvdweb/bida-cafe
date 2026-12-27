@@ -143,7 +143,7 @@ try {
         // ---------- SETTINGS ----------
         case 'update_settings':
             $settings = read_json('settings');
-            foreach (['shop_name', 'address', 'phone', 'point_rate', 'round_to', 'low_stock_default'] as $key) {
+            foreach (['shop_name', 'address', 'phone', 'point_rate', 'round_to', 'low_stock_default', 'bank_id', 'bank_account_no', 'bank_account_name'] as $key) {
                 if (array_key_exists($key, $body)) $settings[$key] = $body[$key];
             }
             write_json('settings', $settings);

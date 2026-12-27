@@ -899,6 +899,9 @@ function renderSettings() {
   document.getElementById('setPhone').value = s.phone || '';
   document.getElementById('setPointRate').value = s.point_rate || 10000;
   document.getElementById('setRoundTo').value = s.round_to || 500;
+  document.getElementById('setBankId').value = s.bank_id || '';
+  document.getElementById('setBankAccountNo').value = s.bank_account_no || '';
+  document.getElementById('setBankAccountName').value = s.bank_account_name || '';
   renderTablesManage();
   renderLicenseInfo();
 }
@@ -945,6 +948,9 @@ document.getElementById('btnSaveSettings').addEventListener('click', async () =>
     phone: document.getElementById('setPhone').value.trim(),
     point_rate: Number(document.getElementById('setPointRate').value) || 10000,
     round_to: Number(document.getElementById('setRoundTo').value) || 500,
+    bank_id: document.getElementById('setBankId').value,
+    bank_account_no: document.getElementById('setBankAccountNo').value.trim(),
+    bank_account_name: document.getElementById('setBankAccountName').value.trim().toUpperCase(),
   };
   const data = await api('update_settings', { body: payload });
   STATE.settings = data.settings;
