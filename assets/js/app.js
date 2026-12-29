@@ -1016,7 +1016,7 @@ function openTableFormModal(id) {
   document.getElementById('tfId').value = t ? t.id : '';
   document.getElementById('tfName').value = t ? t.name : '';
   document.getElementById('tfType').value = t ? t.type : 'bida';
-  document.getElementById('tfRate').value = t ? t.hourly_rate : 60000;
+  document.getElementById('tfRate').value = t ? t.hourly_rate : 25000;
   openModal('modalTableForm');
 }
 document.getElementById('btnSaveTable').addEventListener('click', async () => {
