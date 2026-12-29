@@ -197,6 +197,8 @@ html, body {
 .table-card.type-bida .tc-icon { background: rgba(var(--primary-rgb), .16); }
 .table-card.type-cafe .tc-icon { background: rgba(var(--amber-rgb), .18); }
 .table-card .tc-name { font-size: 20px; font-weight: 800; flex: 1 1 auto; min-width: 0; }
+.tc-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
+.tc-icon-mini { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 8px; font-size: 15px; }
 .badge { padding: 5px 10px; border-radius: 999px; font-size: 12px; font-weight: 800; letter-spacing: .3px; white-space: nowrap; flex-shrink: 0; }
 .badge.free { background: rgba(var(--green-rgb), .18); color: var(--green); }
 .badge.busy { background: rgba(var(--red-rgb), .2); color: var(--red); }

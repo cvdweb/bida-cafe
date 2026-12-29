@@ -171,11 +171,14 @@ try {
             if (!empty($lic['max_tables']) && count($tables) >= $lic['max_tables']) {
                 json_error('Đã đạt giới hạn ' . $lic['max_tables'] . ' bàn theo gói bản quyền hiện tại. Liên hệ nhà cung cấp để nâng cấp.');
             }
+            $color = (string)($body['color'] ?? '');
             $tables[] = [
                 'id' => gen_id('T'),
                 'name' => trim((string)($body['name'] ?? 'Bàn mới')),
                 'type' => $body['type'] ?? 'bida',
                 'hourly_rate' => (float)($body['hourly_rate'] ?? 0),
+                'icon' => mb_substr(trim((string)($body['icon'] ?? '')), 0, 4) ?: null,
+                'color' => preg_match('/^#[0-9a-fA-F]{6}$/', $color) ? $color : null,
                 'status' => 'trong',
                 'session_start' => null,
                 'customer_id' => null,
@@ -194,6 +197,11 @@ try {
             if ($tables[$idx]['status'] !== 'trong') json_error('Chỉ sửa được bàn đang trống');
             foreach (['name', 'type', 'hourly_rate'] as $key) {
                 if (array_key_exists($key, $body)) $tables[$idx][$key] = $body[$key];
+            }
+            if (array_key_exists('icon', $body)) $tables[$idx]['icon'] = mb_substr(trim((string)$body['icon']), 0, 4) ?: null;
+            if (array_key_exists('color', $body)) {
+                $color = (string)$body['color'];
+                $tables[$idx]['color'] = preg_match('/^#[0-9a-fA-F]{6}$/', $color) ? $color : null;
             }
             write_json('tables', $tables);
             json_response(['ok' => true, 'tables' => $tables]);

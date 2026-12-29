@@ -243,7 +243,7 @@
           </div>
           <div class="table-scroll">
             <table class="data" id="tablesManageTable">
-              <thead><tr><th>Tên bàn</th><th>Loại</th><th>Giá/giờ</th><th>Trạng thái</th><th class="col-actions"></th></tr></thead>
+              <thead><tr><th></th><th>Tên bàn</th><th>Loại</th><th>Giá/giờ</th><th>Trạng thái</th><th class="col-actions"></th></tr></thead>
               <tbody></tbody>
             </table>
           </div>
@@ -396,6 +396,30 @@
       <select id="tfType"><option value="bida">Bida</option><option value="cafe">Cafe</option></select>
     </div>
     <div class="field"><label>Giá / giờ (đ) — để 0 nếu bàn cafe không tính giờ</label><input type="number" id="tfRate" step="500"></div>
+    <div class="row">
+      <div class="field grow">
+        <label>Icon bàn</label>
+        <select id="tfIcon">
+          <option value="">Mặc định theo loại bàn</option>
+          <option value="🎱">🎱 Bida</option>
+          <option value="☕">☕ Cafe</option>
+          <option value="⭐">⭐ Ngôi sao</option>
+          <option value="👑">👑 Bàn VIP</option>
+          <option value="💎">💎 Kim cương</option>
+          <option value="🔥">🔥 Lửa</option>
+          <option value="🎯">🎯 Mục tiêu</option>
+          <option value="🟦">🟦 Ô vuông</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Màu bàn</label>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <input type="color" id="tfColorPicker" value="#2563eb" style="width:48px;height:38px;padding:2px;border:1px solid var(--border);border-radius:8px;cursor:pointer;">
+          <button type="button" class="btn sm ghost" id="btnClearTableColor">Mặc định</button>
+        </div>
+        <input type="hidden" id="tfColor">
+      </div>
+    </div>
     <button class="btn" id="btnSaveTable" style="width:100%;">💾 Lưu bàn</button>
   </div>
 </div>

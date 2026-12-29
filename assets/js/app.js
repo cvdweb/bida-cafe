@@ -201,9 +201,9 @@ function renderTables() {
     card.dataset.id = t.id;
     card.innerHTML = `
       <div class="tc-top">
-        <div class="tc-icon">${t.type === 'bida' ? '🎱' : '☕'}</div>
+        <div class="tc-icon" style="${t.color ? `background:${esc(t.color)}33;` : ''}">${esc(t.icon) || (t.type === 'bida' ? '🎱' : '☕')}</div>
         <div class="tc-head">
-          <div class="tc-name">${esc(t.name)}</div>
+          <div class="tc-name">${t.color ? `<span class="tc-dot" style="background:${esc(t.color)};"></span>` : ''}${esc(t.name)}</div>
         </div>
         <span class="badge ${busy ? 'busy' : 'free'}">${busy ? (billByTime ? 'ĐANG CHƠI' : 'CÓ KHÁCH') : 'TRỐNG'}</span>
       </div>
@@ -996,6 +996,7 @@ function renderTablesManage() {
   const tbody = document.querySelector('#tablesManageTable tbody');
   tbody.innerHTML = STATE.tables.map(t => `
     <tr>
+      <td><span class="tc-icon-mini" style="${t.color ? `background:${esc(t.color)}33;` : ''}">${esc(t.icon) || (t.type === 'bida' ? '🎱' : '☕')}</span></td>
       <td><b>${esc(t.name)}</b></td>
       <td>${t.type === 'bida' ? 'Bida' : 'Cafe'}</td>
       <td>${t.hourly_rate > 0 ? fmt(t.hourly_rate) : '—'}</td>
@@ -1017,14 +1018,26 @@ function openTableFormModal(id) {
   document.getElementById('tfName').value = t ? t.name : '';
   document.getElementById('tfType').value = t ? t.type : 'bida';
   document.getElementById('tfRate').value = t ? t.hourly_rate : 25000;
+  document.getElementById('tfIcon').value = t && t.icon ? t.icon : '';
+  document.getElementById('tfColor').value = t && t.color ? t.color : '';
+  document.getElementById('tfColorPicker').value = t && t.color ? t.color : '#2563eb';
   openModal('modalTableForm');
 }
+document.getElementById('tfColorPicker').addEventListener('input', () => {
+  document.getElementById('tfColor').value = document.getElementById('tfColorPicker').value;
+});
+document.getElementById('btnClearTableColor').addEventListener('click', () => {
+  document.getElementById('tfColor').value = '';
+  document.getElementById('tfColorPicker').value = '#2563eb';
+});
 document.getElementById('btnSaveTable').addEventListener('click', async () => {
   const id = document.getElementById('tfId').value;
   const payload = {
     name: document.getElementById('tfName').value.trim(),
     type: document.getElementById('tfType').value,
     hourly_rate: Number(document.getElementById('tfRate').value) || 0,
+    icon: document.getElementById('tfIcon').value || null,
+    color: document.getElementById('tfColor').value || null,
   };
   if (!payload.name) return toast('Vui lòng nhập tên bàn', 'err');
   const data = await api(id ? 'table_update' : 'table_create', { body: id ? { id, ...payload } : payload });
