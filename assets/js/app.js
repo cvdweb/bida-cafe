@@ -1021,8 +1021,18 @@ function openTableFormModal(id) {
   document.getElementById('tfIcon').value = t && t.icon ? t.icon : '';
   document.getElementById('tfColor').value = t && t.color ? t.color : '';
   document.getElementById('tfColorPicker').value = t && t.color ? t.color : '#2563eb';
+  syncTableRateField();
   openModal('modalTableForm');
 }
+function syncTableRateField() {
+  const isCafe = document.getElementById('tfType').value === 'cafe';
+  document.getElementById('tfRateField').style.display = isCafe ? 'none' : '';
+}
+document.getElementById('tfType').addEventListener('change', () => {
+  if (document.getElementById('tfType').value === 'cafe') document.getElementById('tfRate').value = 0;
+  else if (Number(document.getElementById('tfRate').value) === 0) document.getElementById('tfRate').value = 25000;
+  syncTableRateField();
+});
 document.getElementById('tfColorPicker').addEventListener('input', () => {
   document.getElementById('tfColor').value = document.getElementById('tfColorPicker').value;
 });
