@@ -467,6 +467,25 @@
   </div>
 </div>
 
+<!-- MODAL: CONVERT INVOICE TO DEBT -->
+<div class="overlay" id="modalConvertDebt">
+  <div class="modal">
+    <div class="modal-head"><h2>Chuyển hoá đơn sang ghi nợ</h2><button class="close-x" data-close="modalConvertDebt">✕</button></div>
+    <input type="hidden" id="cdInvoiceId">
+    <p>Hoá đơn <b id="cdInvoiceLabel"></b> — Số tiền: <b id="cdAmount" style="color:var(--red);"></b></p>
+    <div class="field cust-field">
+      <label>Khách hàng (người sẽ nợ số tiền này)</label>
+      <div class="cust-picker">
+        <input type="text" id="cdCustomerInput" placeholder="Nhập tên khách hàng..." autocomplete="off">
+        <input type="hidden" id="cdCustomerId">
+        <button type="button" class="btn sm ghost cust-add-btn" id="btnQuickAddConvertDebt">+ Thêm</button>
+        <div class="cust-suggest" id="cdCustomerList"></div>
+      </div>
+    </div>
+    <button class="btn amber" id="btnSaveConvertDebt" style="width:100%;">📒 Xác nhận ghi nợ</button>
+  </div>
+</div>
+
 <!-- MODAL: ACTIVATE LICENSE -->
 <div class="overlay" id="modalActivateLicense">
   <div class="modal">

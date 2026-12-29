@@ -31,16 +31,6 @@ document.getElementById('navLogout').addEventListener('click', async () => {
   try { await api('auth_logout'); } catch (e) {}
   location.href = 'login.html';
 });
-let inactivityTimer = null;
-function resetInactivityTimer() {
-  clearTimeout(inactivityTimer);
-  inactivityTimer = setTimeout(async () => {
-    try { await api('auth_logout'); } catch (e) {}
-    location.href = 'login.html';
-  }, 20 * 60 * 1000); // tự đăng xuất sau 20 phút không thao tác
-}
-['click', 'keydown', 'mousemove'].forEach(ev => document.addEventListener(ev, resetInactivityTimer, { passive: true }));
-
 /* ===================== THEME ===================== */
 const THEME_KEY = 'bidacafe_theme';
 function applyTheme(theme) {
@@ -87,6 +77,10 @@ function fmt(n) {
   return n.toLocaleString('vi-VN') + 'đ';
 }
 function fmtNum(n) { return Number(n || 0).toLocaleString('vi-VN'); }
+// Escape chuỗi do người dùng nhập (tên khách, tên sản phẩm, ghi chú...) trước khi chèn vào innerHTML,
+// tránh HTML/script lạ chèn vào tên bị thực thi khi hiển thị (XSS lưu trữ).
+const ESC_MAP = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+function esc(str) { return String(str ?? '').replace(/[&<>"']/g, c => ESC_MAP[c]); }
 
 async function api(action, { method = 'GET', body = null, params = {} } = {}) {
   let url = 'api.php?action=' + encodeURIComponent(action);
@@ -115,7 +109,12 @@ function toast(msg, type = 'ok') {
   setTimeout(() => el.remove(), 3200);
 }
 
-function openModal(id) { document.getElementById(id).classList.add('show'); }
+let topModalZ = 100;
+function openModal(id) {
+  const el = document.getElementById(id);
+  el.style.zIndex = String(++topModalZ);
+  el.classList.add('show');
+}
 function closeModal(id) { document.getElementById(id).classList.remove('show'); }
 
 document.querySelectorAll('[data-close]').forEach(btn => {
@@ -204,7 +203,7 @@ function renderTables() {
       <div class="tc-top">
         <div class="tc-icon">${t.type === 'bida' ? '🎱' : '☕'}</div>
         <div class="tc-head">
-          <div class="tc-name">${t.name}</div>
+          <div class="tc-name">${esc(t.name)}</div>
         </div>
         <span class="badge ${busy ? 'busy' : 'free'}">${busy ? (billByTime ? 'ĐANG CHƠI' : 'CÓ KHÁCH') : 'TRỐNG'}</span>
       </div>
@@ -213,7 +212,7 @@ function renderTables() {
           ${billByTime ? `<span class="tc-timer" data-timer="${t.id}">${elapsedStr(t.session_start)}</span>` : ''}
           <span class="tc-cost" data-cost="${t.id}">${fmt(timeCostFor(t) + itemsCostFor(t))}</span>
         </div>
-        <div class="tc-customer">👤 ${t.customer_name || 'Khách lẻ'} · ${(t.items || []).length} món${t.bet_note ? ` · 🎯 ${t.bet_note}` : ''}</div>
+        <div class="tc-customer">👤 ${esc(t.customer_name) || 'Khách lẻ'} · ${(t.items || []).length} món${t.bet_note ? ` · 🎯 ${esc(t.bet_note)}` : ''}</div>
       ` : `
         <div class="tc-rate">${t.hourly_rate > 0 ? fmt(t.hourly_rate) + ' / giờ' : 'Không tính giờ'}</div>
       `}
@@ -259,8 +258,8 @@ function setupCustomerPicker({ inputId, hiddenId, listId, addBtnId, onSelect }) 
     } else {
       list.innerHTML = matches.map(c => `
         <div class="cust-item" data-id="${c.id}">
-          <span>${c.name}</span>
-          <span class="ci-sub">${c.phone || ''}${c.card_code ? ' · ' + c.card_code : ''}${c.debt > 0 ? ' · Nợ ' + fmt(c.debt) : ''}</span>
+          <span>${esc(c.name)}</span>
+          <span class="ci-sub">${esc(c.phone) || ''}${c.card_code ? ' · ' + esc(c.card_code) : ''}${c.debt > 0 ? ' · Nợ ' + fmt(c.debt) : ''}</span>
         </div>
       `).join('');
     }
@@ -370,9 +369,9 @@ function renderProductPickGrid() {
     const div = document.createElement('div');
     div.className = 'product-pick';
     div.innerHTML = `
-      <div class="pp-name">${p.name}</div>
+      <div class="pp-name">${esc(p.name)}</div>
       <div class="pp-price">${fmt(p.price)}</div>
-      <div class="pp-stock">Còn ${fmtNum(p.stock)} ${p.unit}</div>
+      <div class="pp-stock">Còn ${fmtNum(p.stock)} ${esc(p.unit)}</div>
     `;
     if (p.stock <= 0) { div.style.opacity = .4; div.style.cursor = 'not-allowed'; }
     else div.addEventListener('click', () => addItemToTable(p.id));
@@ -412,7 +411,7 @@ function renderOrderList(t) {
     row.className = 'order-row';
     row.innerHTML = `
       <div>
-        <div class="oi-name">${it.name}</div>
+        <div class="oi-name">${esc(it.name)}</div>
         <div class="oi-sub">${fmt(it.price)} × ${it.qty}</div>
       </div>
       <div class="row" style="gap:8px;">
@@ -557,11 +556,11 @@ function renderProducts() {
     const low = p.stock <= p.low_stock;
     const tr = document.createElement('tr');
     tr.innerHTML = `
-      <td><b>${p.name}</b></td>
-      <td>${p.category}</td>
+      <td><b>${esc(p.name)}</b></td>
+      <td>${esc(p.category)}</td>
       <td>${fmt(p.price)}</td>
       <td>${fmtNum(p.stock)}</td>
-      <td>${p.unit}</td>
+      <td>${esc(p.unit)}</td>
       <td><span class="pill ${low ? 'low' : 'ok'}">${low ? 'Sắp hết' : 'Còn hàng'}</span></td>
       <td class="row" style="gap:6px;">
         <button class="btn sm ghost" data-stock="+${p.id}">+10</button>
@@ -642,9 +641,9 @@ function renderCustomers() {
   STATE.customers.filter(c => c.name.toLowerCase().includes(q) || (c.phone || '').includes(q)).forEach(c => {
     const tr = document.createElement('tr');
     tr.innerHTML = `
-      <td><b>${c.name}</b></td>
-      <td>${c.phone || '-'}</td>
-      <td>${c.card_code || '-'}</td>
+      <td><b>${esc(c.name)}</b></td>
+      <td>${esc(c.phone) || '-'}</td>
+      <td>${esc(c.card_code) || '-'}</td>
       <td>${fmtNum(c.points)} điểm</td>
       <td style="color:${c.debt > 0 ? 'var(--red)' : 'inherit'}">${fmt(c.debt)}</td>
       <td>${fmt(c.total_spent)}</td>
@@ -753,8 +752,8 @@ async function renderDebts() {
   const tbody = document.querySelector('#debtsTable tbody');
   tbody.innerHTML = debtors.map(c => `
     <tr>
-      <td><b>${c.name}</b></td>
-      <td>${c.phone || '-'}</td>
+      <td><b>${esc(c.name)}</b></td>
+      <td>${esc(c.phone) || '-'}</td>
       <td style="color:var(--red);font-weight:700;">${fmt(c.debt)}</td>
       <td>${lastChargeByCustomer[c.id] ? new Date(lastChargeByCustomer[c.id]).toLocaleString('vi-VN') : '-'}</td>
       <td class="row" style="gap:6px;">
@@ -779,7 +778,7 @@ async function openDebtHistory(customerId) {
       <td>${e.type === 'charge' ? '📌 Ghi nợ' : '💰 Thu nợ'}</td>
       <td style="color:${e.type === 'charge' ? 'var(--red)' : 'var(--green)'};font-weight:700;">${e.type === 'charge' ? '+' : '-'}${fmt(e.amount)}</td>
       <td>${fmt(e.balance_after)}</td>
-      <td>${e.invoice_id ? 'HĐ ' + e.invoice_id : (e.note || '-')}</td>
+      <td>${e.invoice_id ? 'HĐ ' + esc(e.invoice_id) : esc(e.note) || '-'}</td>
     </tr>
   `).join('') || '<tr><td colspan="5" class="empty-hint">Chưa có giao dịch nào</td></tr>';
   openModal('modalDebtHistory');
@@ -809,6 +808,33 @@ document.getElementById('btnSaveManualDebt').addEventListener('click', async () 
   closeModal('modalManualDebt');
   renderDebts();
   toast('Đã ghi nợ thủ công');
+});
+
+/* ===================== CONVERT INVOICE TO DEBT ===================== */
+const convertDebtPicker = setupCustomerPicker({
+  inputId: 'cdCustomerInput', hiddenId: 'cdCustomerId', listId: 'cdCustomerList', addBtnId: 'btnQuickAddConvertDebt'
+});
+function openConvertDebtModal(invoice) {
+  document.getElementById('cdInvoiceId').value = invoice.id;
+  document.getElementById('cdInvoiceLabel').textContent = invoice.id + ' — ' + invoice.table_name;
+  document.getElementById('cdAmount').textContent = fmt(invoice.total);
+  const c = invoice.customer_id ? STATE.customers.find(x => x.id === invoice.customer_id) : null;
+  convertDebtPicker.select(c || null);
+  convertDebtPicker.highlightRequired(false);
+  openModal('modalConvertDebt');
+}
+document.getElementById('btnSaveConvertDebt').addEventListener('click', async () => {
+  const id = document.getElementById('cdInvoiceId').value;
+  const customerId = document.getElementById('cdCustomerId').value;
+  if (!customerId) {
+    convertDebtPicker.highlightRequired(true);
+    return toast('Vui lòng chọn hoặc thêm khách hàng cụ thể để ghi nợ', 'err');
+  }
+  const data = await api('invoice_convert_to_debt', { body: { id, customer_id: customerId } });
+  STATE.customers = data.customers;
+  closeModal('modalConvertDebt');
+  toast('Đã chuyển hoá đơn sang ghi nợ');
+  runReport();
 });
 
 /* ===================== REPORTS VIEW ===================== */
@@ -872,23 +898,31 @@ async function runReport() {
   }));
   const topProducts = Object.entries(prodMap).sort((a, b) => b[1].revenue - a[1].revenue).slice(0, 10);
   document.querySelector('#topProductsTable tbody').innerHTML = topProducts.map(([name, v]) =>
-    `<tr><td>${name}</td><td>${fmtNum(v.qty)}</td><td>${fmt(v.revenue)}</td></tr>`
+    `<tr><td>${esc(name)}</td><td>${fmtNum(v.qty)}</td><td>${fmt(v.revenue)}</td></tr>`
   ).join('') || '<tr><td colspan="3" class="empty-hint">Không có dữ liệu</td></tr>';
 
   // invoice list
+  STATE.reportInvoices = invoices;
   document.querySelector('#invoicesTable tbody').innerHTML = invoices.slice().reverse().map(i => `
     <tr>
-      <td>${i.id}</td>
-      <td>${i.table_name}</td>
-      <td>${i.customer_name}</td>
+      <td>${esc(i.id)}</td>
+      <td>${esc(i.table_name)}</td>
+      <td>${esc(i.customer_name)}</td>
       <td>${fmt(i.time_cost)}</td>
       <td>${fmt(i.items_cost)}</td>
       <td><b>${fmt(i.total)}</b></td>
       <td>${i.payment_method === 'debt' ? '📒 Ghi nợ' : '💵 Tiền mặt'}</td>
       <td>${new Date(i.created_at).toLocaleString('vi-VN')}</td>
-      <td><button class="btn sm ghost" onclick="window.open('print/invoice.html?id=${i.id}','_blank','width=420,height=700')">In lại</button></td>
+      <td style="white-space:nowrap;">
+        <button class="btn sm ghost" onclick="window.open('print/invoice.html?id=${i.id}','_blank','width=420,height=700')">In lại</button>
+        ${i.payment_method !== 'debt' ? `<button class="btn sm amber" data-convert-debt="${i.id}" style="margin-left:6px;">Ghi nợ</button>` : ''}
+      </td>
     </tr>
   `).join('') || '<tr><td colspan="9" class="empty-hint">Không có hoá đơn</td></tr>';
+  document.querySelectorAll('[data-convert-debt]').forEach(b => b.addEventListener('click', () => {
+    const inv = STATE.reportInvoices.find(x => x.id === b.dataset.convertDebt);
+    if (inv) openConvertDebtModal(inv);
+  }));
 }
 
 /* ===================== SETTINGS VIEW ===================== */
@@ -962,7 +996,7 @@ function renderTablesManage() {
   const tbody = document.querySelector('#tablesManageTable tbody');
   tbody.innerHTML = STATE.tables.map(t => `
     <tr>
-      <td><b>${t.name}</b></td>
+      <td><b>${esc(t.name)}</b></td>
       <td>${t.type === 'bida' ? 'Bida' : 'Cafe'}</td>
       <td>${t.hourly_rate > 0 ? fmt(t.hourly_rate) : '—'}</td>
       <td><span class="badge ${t.status === 'dang_choi' ? 'busy' : 'free'}">${t.status === 'dang_choi' ? 'Đang chơi' : 'Trống'}</span></td>
@@ -1020,5 +1054,4 @@ async function deleteTable(id) {
     if (!s.logged_in || !s.license || s.license.state !== 'active') { location.href = 'login.html'; return; }
     updateLicenseBanner(s.license);
   }, 60000); // phát hiện đăng xuất / hết hạn bản quyền giữa chừng
-  resetInactivityTimer();
 })();

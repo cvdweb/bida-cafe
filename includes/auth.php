@@ -3,9 +3,49 @@ declare(strict_types=1);
 
 function auth_boot_session(): void {
     if (session_status() !== PHP_SESSION_ACTIVE) {
-        session_set_cookie_params(['httponly' => true, 'samesite' => 'Lax']);
+        // Ghi nhớ đăng nhập lâu dài (1 năm): chỉ đăng xuất khi chủ quán bấm nút Đăng xuất,
+        // không tự hết phiên dù đóng trình duyệt hay để yên lâu không thao tác.
+        $lifetime = 60 * 60 * 24 * 365;
+        ini_set('session.gc_maxlifetime', (string)$lifetime);
+        session_set_cookie_params(['lifetime' => $lifetime, 'httponly' => true, 'samesite' => 'Lax']);
         session_name('bcs_session');
         session_start();
+    }
+}
+
+// ---------- Chống dò mật khẩu: khoá tạm sau nhiều lần đăng nhập sai liên tiếp ----------
+const LOGIN_MAX_FAILS = 5;
+const LOGIN_LOCK_SECONDS = 120; // khoá 2 phút
+
+function auth_login_lock_wait(string $key): ?int {
+    $attempts = read_json('login_attempts', []);
+    $rec = $attempts[$key] ?? null;
+    if ($rec && !empty($rec['locked_until'])) {
+        $secondsLeft = strtotime($rec['locked_until']) - time();
+        if ($secondsLeft > 0) return $secondsLeft;
+    }
+    return null;
+}
+
+function auth_login_record_fail(string $key): void {
+    $attempts = read_json('login_attempts', []);
+    $rec = $attempts[$key] ?? ['fails' => 0, 'locked_until' => null];
+    if (!empty($rec['locked_until']) && strtotime($rec['locked_until']) <= time()) {
+        $rec = ['fails' => 0, 'locked_until' => null];
+    }
+    $rec['fails'] = (int)($rec['fails'] ?? 0) + 1;
+    if ($rec['fails'] >= LOGIN_MAX_FAILS) {
+        $rec['locked_until'] = date('c', time() + LOGIN_LOCK_SECONDS);
+    }
+    $attempts[$key] = $rec;
+    write_json('login_attempts', $attempts);
+}
+
+function auth_login_record_success(string $key): void {
+    $attempts = read_json('login_attempts', []);
+    if (isset($attempts[$key])) {
+        unset($attempts[$key]);
+        write_json('login_attempts', $attempts);
     }
 }
 

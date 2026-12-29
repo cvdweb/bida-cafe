@@ -53,8 +53,16 @@ try {
             break;
 
         case 'auth_login':
-            $ok = auth_login((string)($body['username'] ?? ''), (string)($body['password'] ?? ''));
-            if (!$ok) json_error('Sai tên đăng nhập hoặc mật khẩu', 401);
+            $username = (string)($body['username'] ?? '');
+            $lockKey = 'shop:' . strtolower(trim($username));
+            $wait = auth_login_lock_wait($lockKey);
+            if ($wait !== null) json_error('Đăng nhập sai quá nhiều lần. Vui lòng thử lại sau ' . ceil($wait / 60) . ' phút.', 429);
+            $ok = auth_login($username, (string)($body['password'] ?? ''));
+            if (!$ok) {
+                auth_login_record_fail($lockKey);
+                json_error('Sai tên đăng nhập hoặc mật khẩu', 401);
+            }
+            auth_login_record_success($lockKey);
             json_response(['ok' => true]);
             break;
 
@@ -93,8 +101,14 @@ try {
             break;
 
         case 'admin_login':
+            $wait = auth_login_lock_wait('admin');
+            if ($wait !== null) json_error('Đăng nhập sai quá nhiều lần. Vui lòng thử lại sau ' . ceil($wait / 60) . ' phút.', 429);
             $ok = admin_login((string)($body['password'] ?? ''));
-            if (!$ok) json_error('Sai mật khẩu quản trị', 401);
+            if (!$ok) {
+                auth_login_record_fail('admin');
+                json_error('Sai mật khẩu quản trị', 401);
+            }
+            auth_login_record_success('admin');
             json_response(['ok' => true]);
             break;
 
@@ -676,6 +690,37 @@ try {
             $settings = read_json('settings');
             $settings['license_customer'] = license_status()['customer'] ?? null;
             json_response(['ok' => true, 'invoice' => $invoices[$idx], 'settings' => $settings]);
+            break;
+
+        case 'invoice_convert_to_debt':
+            // Chuyển một hoá đơn đã thanh toán tiền mặt sang ghi công nợ (khách xin khất sau khi tính tiền)
+            $invoices = read_json('invoices');
+            $customers = read_json('customers');
+
+            $invId = (string)($body['id'] ?? '');
+            $iIdx = find_index($invoices, $invId);
+            if ($iIdx < 0) json_error('Không tìm thấy hoá đơn');
+            if ($invoices[$iIdx]['payment_method'] === 'debt') json_error('Hoá đơn này đã được ghi nợ');
+
+            $customerId = (string)($body['customer_id'] ?? $invoices[$iIdx]['customer_id'] ?? '');
+            if (!$customerId) json_error('Vui lòng chọn khách hàng cụ thể để ghi nợ');
+            $cIdx = find_index($customers, $customerId);
+            if ($cIdx < 0) json_error('Không tìm thấy khách hàng');
+
+            $amount = (float)$invoices[$iIdx]['total'];
+            $customers[$cIdx]['debt'] += $amount;
+
+            $invoices[$iIdx]['payment_method'] = 'debt';
+            $invoices[$iIdx]['debt_added'] = $amount;
+            $invoices[$iIdx]['customer_id'] = $customerId;
+            $invoices[$iIdx]['customer_name'] = $customers[$cIdx]['name'];
+
+            write_json('invoices', $invoices);
+            write_json('customers', $customers);
+
+            add_debt_ledger_entry('charge', $customerId, $customers[$cIdx]['name'], $amount, $customers[$cIdx]['debt'], $invId, 'Chuyển hoá đơn ' . $invId . ' sang ghi nợ');
+
+            json_response(['ok' => true, 'invoice' => $invoices[$iIdx], 'customers' => $customers]);
             break;
 
         default:
