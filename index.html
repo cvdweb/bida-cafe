@@ -407,7 +407,7 @@
     <input type="hidden" id="prId">
     <div class="row">
       <div class="field grow"><label>Tên sản phẩm</label><input id="prName"></div>
-      <div class="field grow"><label>Loại</label><input id="prCategory" placeholder="VD: Nước ngọt"></div>
+      <div class="field grow"><label>Loại</label><input id="prCategory" list="prCategoryList" placeholder="VD: Nước ngọt" autocomplete="off"></div>
     </div>
     <div class="row">
       <div class="field grow"><label>Giá bán (đ)</label><input type="number" id="prPrice" step="500"></div>
@@ -415,12 +415,38 @@
     </div>
     <div class="row">
       <div class="field grow"><label>Tồn kho</label><input type="number" id="prStock"></div>
-      <div class="field grow"><label>Đơn vị</label><input id="prUnit" placeholder="VD: lon, ly, chai"></div>
+      <div class="field grow"><label>Đơn vị</label><input id="prUnit" list="prUnitList" placeholder="VD: lon, ly, chai" autocomplete="off"></div>
       <div class="field grow"><label>Cảnh báo tồn kho thấp (≤)</label><input type="number" id="prLowStock"></div>
     </div>
     <button class="btn" id="btnSaveProduct" style="width:100%;">💾 Lưu sản phẩm</button>
   </div>
 </div>
+<datalist id="prCategoryList">
+  <option value="Nước ngọt">
+  <option value="Nước suối">
+  <option value="Bia">
+  <option value="Nước tăng lực">
+  <option value="Cà phê">
+  <option value="Trà / Trà sữa">
+  <option value="Sinh tố / Nước ép">
+  <option value="Sữa">
+  <option value="Thuốc lá">
+  <option value="Bánh kẹo / Snack">
+  <option value="Đồ ăn vặt / Mì gói">
+  <option value="Đá">
+  <option value="Khác">
+</datalist>
+<datalist id="prUnitList">
+  <option value="lon">
+  <option value="chai">
+  <option value="ly">
+  <option value="cốc">
+  <option value="gói">
+  <option value="hộp">
+  <option value="gram">
+  <option value="phần">
+  <option value="cái">
+</datalist>
 
 <!-- MODAL: ADD/EDIT CUSTOMER -->
 <div class="overlay" id="modalCustomer">
